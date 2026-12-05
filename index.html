@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Petualangan Huruf PAUD 3D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #166534;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* HUD Atas */
+    #hud {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      pointer-events: none;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #16a34a;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: #14532d;
+      box-shadow: 0 3px 0 rgba(20, 83, 45, 0.28);
+    }
+
+    .hud-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .btn-top {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      color: #ffffff;
+      cursor: pointer;
+      background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+      box-shadow: 0 3px 0 #0c4a6e;
+    }
+
+    .btn-top:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0c4a6e;
+    }
+
+    .btn-top.sound {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      box-shadow: 0 3px 0 #78350f;
+    }
+
+    /* Kartu Pemandu & Visual Benda */
+    .guide-card {
+      pointer-events: auto;
+      margin: 0 auto;
+      width: 100%;
+      max-width: 680px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 4px solid #15803d;
+      border-radius: 22px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 18px rgba(20, 83, 45, 0.28);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .emoji-box {
+      width: 60px;
+      height: 60px;
+      min-width: 60px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #fef08a 0%, #fde047 100%);
+      border: 3px solid #eab308;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      box-shadow: 0 3px 0 #ca8a04;
+    }
+
+    .guide-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stage-pill {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 2px;
+    }
+
+    .word-heading {
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.2;
+    }
+
+    .guide-bubble {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #334155;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    /* Panel Navigasi Bawah oleh Anak */
+    #controls {
+      position: absolute;
+      bottom: 10px;
+      left: 0;
+      right: 0;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      pointer-events: none;
+    }
+
+    .quick-choices {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      pointer-events: auto;
+    }
+
+    .quick-label {
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .btn-letter {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      border: 3px solid #ffffff;
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.4);
+    }
+
+    .btn-letter:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.4);
+    }
+
+    .btn-letter.c0 { background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%); }
+    .btn-letter.c1 { background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%); }
+    .btn-letter.c2 { background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%); }
+
+    /* Pad Navigasi Utama (Maju, Mundur, Lompat / Belok) */
+    .nav-bar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-nav {
+      border: 4px solid #ffffff;
+      border-radius: 20px;
+      padding: 13px 20px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-nav:active, .btn-nav.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.42);
+      filter: brightness(1.08);
+    }
+
+    .btn-back {
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+    }
+
+    .btn-forward {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+    }
+
+    .btn-jump {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      padding: 13px 26px;
+      font-size: 1.12rem;
+    }
+
+    .btn-steer {
+      background: linear-gradient(180deg, #06b6d4 0%, #0e7490 100%);
+      padding: 12px 16px;
+      font-size: 0.98rem;
+    }
+
+    /* Overlay Awal & Podium */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(6, 78, 59, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .card-modal {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border: 5px solid #22c55e;
+      border-radius: 28px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .badge-title {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 900;
+      font-size: 0.82rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 2px solid #22c55e;
+      margin-bottom: 6px;
+    }
+
+    .main-title {
+      margin: 4px 0 8px;
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: #14532d;
+      line-height: 1.2;
+    }
+
+    .desc-text {
+      margin: 0 0 14px;
+      font-size: 0.93rem;
+      color: #334155;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .input-group {
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 5px;
+    }
+
+    #playerNameInput {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #0f172a;
+      background: #f0fdf4;
+      border: 3px solid #22c55e;
+      border-radius: 16px;
+      outline: none;
+      text-align: center;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #playerNameInput:focus {
+      border-color: #f59e0b;
+    }
+
+    .btn-big-green {
+      width: 100%;
+      padding: 14px 18px;
+      border: 4px solid #ffffff;
+      border-radius: 20px;
+      font-size: 1.28rem;
+      font-weight: 900;
+      color: #ffffff;
+      cursor: pointer;
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      box-shadow: 0 6px 0 #14532d;
+    }
+
+    .btn-big-green:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #14532d;
+    }
+
+    #winOverlay {
+      background: transparent;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    #winOverlay .card-modal {
+      pointer-events: auto;
+      margin-bottom: 6px;
+      padding: 16px 18px;
+      border-color: #facc15;
+      background: rgba(255, 255, 255, 0.96);
+    }
+
+    #feedbackToast {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      background: #ffffff;
+      border: 4px solid #22c55e;
+      border-radius: 22px;
+      padding: 12px 22px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #15803d;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+      text-align: center;
+    }
+
+    @media (max-width: 560px) {
+      .emoji-box { width: 50px; height: 50px; min-width: 50px; font-size: 1.85rem; }
+      .word-heading { font-size: 0.95rem; }
+      .guide-bubble { font-size: 0.77rem; }
+      .btn-nav { padding: 11px 13px; font-size: 0.9rem; border-radius: 16px; }
+      .btn-jump { padding: 11px 16px; font-size: 0.96rem; }
+      .btn-steer { padding: 10px 11px; font-size: 0.85rem; }
+      .btn-letter { width: 42px; height: 42px; font-size: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Atas -->
+    <div id="hud" class="hidden">
+      <div class="hud-row">
+        <div class="badges">
+          <div class="pill">🧒 <span id="hudName">Budi</span></div>
+          <div class="pill">⭐ <span id="hudScore">0</span></div>
+          <div class="pill">🌲 <span id="hudStep">1 / 19</span></div>
+        </div>
+        <div class="hud-btns">
+          <button id="btnRepeatVoice" class="btn-top" type="button">🔊 Dengar Pemandu</button>
+          <button id="btnToggleAudio" class="btn-top sound" type="button">🎵 Suara: ON</button>
+        </div>
+      </div>
+
+      <div class="guide-card">
+        <div id="clueEmoji" class="emoji-box">🪑</div>
+        <div class="guide-info">
+          <div id="stageBadge" class="stage-pill">Tantangan 1: Sundul Kotak Hutan (1/3)</div>
+          <div id="wordTitle" class="word-heading">Benda: KURSI — Cari Huruf "K"!</div>
+          <div id="guideText" class="guide-bubble">Ayo tekan Maju dan Lompat untuk menyundul kotak huruf K!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Feedback -->
+    <div id="feedbackToast" class="hidden">Hebat Sekali! ⭐</div>
+
+    <!-- Kontrol Bawah Penuh oleh Anak -->
+    <div id="controls" class="hidden">
+      <div class="quick-choices">
+        <span class="quick-label">Pilih Cepat:</span>
+        <button id="btnChoice0" class="btn-letter c0" type="button">K</button>
+        <button id="btnChoice1" class="btn-letter c1" type="button">B</button>
+        <button id="btnChoice2" class="btn-letter c2" type="button">M</button>
+      </div>
+
+      <!-- Kontrol Darat (Maju, Mundur, Lompat) -->
+      <div id="landControls" class="nav-bar">
+        <div class="nav-group">
+          <button id="btnBack" class="btn-nav btn-back" type="button">⬅️ MUNDUR</button>
+          <button id="btnForward" class="btn-nav btn-forward" type="button">MAJU ➡️</button>
+        </div>
+        <button id="btnJump" class="btn-nav btn-jump" type="button">⬆️ LOMPAT</button>
+      </div>
+
+      <!-- Kontrol Danau (Mundur, Maju, Belok Atas/Kiri, Belok Bawah/Kanan) -->
+      <div id="lakeControls" class="nav-bar hidden">
+        <div class="nav-group">
+          <button id="btnBoatBack" class="btn-nav btn-back" type="button">⬅️ MUNDUR</button>
+          <button id="btnBoatFwd" class="btn-nav btn-forward" type="button">MAJU ➡️</button>
+        </div>
+        <div class="nav-group">
+          <button id="btnSteerUp" class="btn-nav btn-steer" type="button">⬆️ BELOK ATAS</button>
+          <button id="btnSteerDown" class="btn-nav btn-steer" type="button">⬇️ BELOK BAWAH</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layar Awal Input Nama -->
+    <div id="startOverlay" class="overlay">
+      <div class="card-modal">
+        <div class="badge-title">🌲 PETUALANGAN HUTAN 3D ANAK PAUD</div>
+        <h1 class="main-title">Petualangan Huruf PAUD</h1>
+        <p class="desc-text">
+          Gerakkan sendiri karaktermu menyusuri hutan 3D yang asri! Gunakan tombol <b>Maju</b>, <b>Mundur</b>, dan <b>Lompat</b> untuk menyelesaikan tantangan huruf, lalu dayung perahumu berbelok di Danau Vokal!
+        </p>
+        <div class="input-group">
+          <label class="input-label" for="playerNameInput">Nama Petualang Kecil:</label>
+          <input id="playerNameInput" type="text" maxlength="18" value="Budi" placeholder="Ketik nama anak..." />
+        </div>
+        <button id="btnStart" class="btn-big-green" type="button">AYO MULAI! 🚀</button>
+      </div>
+    </div>
+
+    <!-- Layar Kemenangan Podium Juara 1 -->
+    <div id="winOverlay" class="overlay hidden">
+      <div class="card-modal">
+        <div class="badge-title">🏆 JUARA 1 PETUALANGAN HUTAN</div>
+        <h2 id="winHeading" class="main-title">Selamat Juara 1, Budi!</h2>
+        <p id="winSubtext" class="desc-text">Hebat sekali! Kamu berhasil menyelesaikan semua tantangan hutan dan naik ke Podium Juara 1!</p>
+        <button id="btnRestart" class="btn-big-green" type="button">Main Lagi 🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================================
+      // 1. DATA 19 SOAL (4 TANTANGAN)
+      // ==========================================================
+      var QUESTIONS = [
+        // Tantangan 1: Sundul Kotak Kayu Hutan (3 Soal)
+        {
+          stage: 1,
+          stageTitle: 'Tantangan 1: Sundul Kotak Hutan (1/3)',
+          word: 'KURSI',
+          emoji: '🪑',
+          answer: 'K',
+          choices: ['K', 'B', 'M'],
+          voice: 'Halo {NAME}! Ayo tekan maju ke bawah kotak, lalu lompat dan sundul huruf awal dari kata... K... K... Kursi!'
+        },
+        {
+          stage: 1,
+          stageTitle: 'Tantangan 1: Sundul Kotak Hutan (2/3)',
+          word: 'MEJA',
+          emoji: '🪵',
+          answer: 'M',
+          choices: ['P', 'M', 'G'],
+          voice: 'Pintar sekali {NAME}! Sekarang berjalan maju dan sundul huruf awal dari kata... M... M... Meja!'
+        },
+        {
+          stage: 1,
+          stageTitle: 'Tantangan 1: Sundul Kotak Hutan (3/3)',
+          word: 'GELAS',
+          emoji: '🥛',
+          answer: 'G',
+          choices: ['K', 'S', 'G'],
+          voice: 'Hebat {NAME}! Satu kotak lagi di hutan ini. Benda untuk minum air... G... G... Gelas! Lompat dan sundul huruf G!'
+        },
+
+        // Tantangan 2: Tangkap Balon Udara Hutan (3 Soal)
+        {
+          stage: 2,
+          stageTitle: 'Tantangan 2: Tangkap Balon Hutan (1/3)',
+          word: 'PINTU',
+          emoji: '🚪',
+          answer: 'P',
+          choices: ['P', 'T', 'B'],
+          voice: 'Asyik! Sekarang lompat tangkap balon huruf ya {NAME}! Cari huruf depan dari kata... P... P... Pintu!'
+        },
+        {
+          stage: 2,
+          stageTitle: 'Tantangan 2: Tangkap Balon Hutan (2/3)',
+          word: 'TOPI',
+          emoji: '🧢',
+          answer: 'T',
+          choices: ['S', 'T', 'K'],
+          voice: 'Keren {NAME}! Benda yang dipakai di kepala saat panas... T... T... Topi! Tangkap balon huruf T!'
+        },
+        {
+          stage: 2,
+          stageTitle: 'Tantangan 2: Tangkap Balon Hutan (3/3)',
+          word: 'SEPATU',
+          emoji: '👟',
+          answer: 'S',
+          choices: ['R', 'L', 'S'],
+          voice: 'Bagus {NAME}! Benda yang dipakai di kaki ke sekolah... S... S... Sepatu! Lompat tangkap balon huruf S!'
+        },
+
+        // Tantangan 3: Masuk Pintu Gerbang Hutan (3 Soal)
+        {
+          stage: 3,
+          stageTitle: 'Tantangan 3: Pintu Gerbang Hutan (1/3)',
+          word: 'BUKU',
+          emoji: '📖',
+          answer: 'B',
+          choices: ['B', 'R', 'P'],
+          voice: 'Wah {NAME} sampai di gerbang hutan! Jalan masuk ke gerbang huruf depan dari kata... B... B... Buku!'
+        },
+        {
+          stage: 3,
+          stageTitle: 'Tantangan 3: Pintu Gerbang Hutan (2/3)',
+          word: 'RODA',
+          emoji: '🛞',
+          answer: 'R',
+          choices: ['L', 'R', 'M'],
+          voice: 'Mantap! Bentuknya bulat berputar pada sepeda... R... R... Roda! Jalan ke gerbang huruf R ya {NAME}!'
+        },
+        {
+          stage: 3,
+          stageTitle: 'Tantangan 3: Pintu Gerbang Hutan (3/3)',
+          word: 'LAMPU',
+          emoji: '💡',
+          answer: 'L',
+          choices: ['G', 'T', 'L'],
+          voice: 'Satu gerbang lagi menuju danau {NAME}! Benda yang menerangi kamar... L... L... Lampu! Masuk ke huruf L!'
+        },
+
+        // Tantangan 4: Danau Hutan Vokal Berbelok (A -> I -> U -> E -> O)
+        {
+          stage: 4,
+          stageTitle: 'Tantangan 4: Danau Vokal A (1/2)',
+          word: 'APEL',
+          emoji: '🍎',
+          answer: 'A',
+          choices: ['A', 'I', 'U'],
+          voice: 'Hore {NAME} naik perahu di danau hutan! Belokkan dan dayung maju perahumu ke huruf vokal A untuk kata... A... A... Apel!'
+        },
+        {
+          stage: 4,
+          stageTitle: 'Tantangan 4: Danau Vokal A (2/2)',
+          word: 'AYAM',
+          emoji: '🐔',
+          answer: 'A',
+          choices: ['E', 'A', 'O'],
+          voice: 'Keren {NAME}! Satu soal vokal A lagi ya! Hewan berkokok di pagi hari... A... A... Ayam! Dayung ke pelampung A!'
+        },
+        {
+          stage: 4,
+          stageTitle: 'Tantangan 4: Danau Vokal I (1/2)',
+          word: 'IKAN',
+          emoji: '🐟',
+          answer: 'I',
+          choices: ['U', 'I', 'A'],
+          voice: 'Vokal A selesai! Sekarang vokal I ya {NAME}! Hewan yang berenang di air... I... I... Ikan! Belok dan dayung ke huruf I!'
+        },
+        {
+          stage: 4,
+          stageTitle: 'Tantangan 4: Danau Vokal I (2/2)',
+          word: 'IBU',
+          emoji: '👩',
+          answer: 'I',
+          choices: ['I', 'O', 'E'],
+          voice: 'Bagus {NAME}! Satu lagi vokal I! Sosok yang sangat sayang sama kita di rumah... I... I... Ibu! Dayung ke huruf I!'
+        },
+        {
+          stage: 4,
+          stageTitle: 'Tantangan 4: Danau Vokal U (1/2)',
+          word: 'ULAR',
+          emoji: '🐍',
+          answer: 'U',
+          choices: ['A', 'E', 'U'],
+          voice: 'Mantap! Sekarang pindah ke vokal U ya {NAME}! Hewan panjang yang melata... U... U... Ular! Arahkan ke huruf U!'
+        },
+        {
+          stage: 4,
+          stageTitle: 'Tantangan 4: Danau Vokal U (2/2)',
+          word: 'UDANG',
+          emoji: '🦐',
+          answer: 'U',
+          choices: ['I', 'U', 'O'],
+          voice: 'Hebat {NAME}! Hewan laut yang suka melompat... U... U... Udang! Dayung perahu ke huruf U!'
+        },
+        {
+          stage: 4,
+          stageTitle: 'Tantangan 4: Danau Vokal E (1/2)',
+          word: 'ELANG',
+          emoji: '🦅',
+          answer: 'E',
+          choices: ['E', 'A', 'U'],
+          voice: 'Lanjut ke vokal E {NAME}! Burung gagah terbang tinggi di langit... E... E... Elang! Belok dan dayung ke huruf E!'
+        },
+        {
+          stage: 4,
+          stageTitle: 'Tantangan 4: Danau Vokal E (2/2)',
+          word: 'EMBER',
+          emoji: '🪣',
+          answer: 'E',
+          choices: ['O', 'I', 'E'],
+          voice: 'Pintar sekali {NAME}! Wadah untuk menampung air... E... E... Ember! Dayung perahu ke huruf E!'
+        },
+        {
+          stage: 4,
+          stageTitle: 'Tantangan 4: Danau Vokal O (1/2)',
+          word: 'OBAT',
+          emoji: '💊',
+          answer: 'O',
+          choices: ['A', 'O', 'U'],
+          voice: 'Terakhir vokal O {NAME}! Diminum supaya cepat sehat... O... O... Obat! Belok dan dayung ke huruf O!'
+        },
+        {
+          stage: 4,
+          stageTitle: 'Tantangan 4: Danau Vokal O (2/2)',
+          word: 'ORANGUTAN',
+          emoji: '🦧',
+          answer: 'O',
+          choices: ['E', 'I', 'O'],
+          voice: 'Soal terakhir menuju podium juara {NAME}! Hewan berbulu coklat di hutan... O... O... Orangutan! Dayung ke huruf O!'
+        }
+      ];
+
+      // ==========================================================
+      // 2. REFERENSI DOM & STATE NAVIGASI PENUH OLEH ANAK
+      // ==========================================================
+      var canvas = document.getElementById('gameCanvas');
+      var ctx = canvas.getContext('2d');
+
+      var hud = document.getElementById('hud');
+      var controls = document.getElementById('controls');
+      var landControls = document.getElementById('landControls');
+      var lakeControls = document.getElementById('lakeControls');
+      var startOverlay = document.getElementById('startOverlay');
+      var winOverlay = document.getElementById('winOverlay');
+      var feedbackToast = document.getElementById('feedbackToast');
+
+      var hudName = document.getElementById('hudName');
+      var hudScore = document.getElementById('hudScore');
+      var hudStep = document.getElementById('hudStep');
+      var clueEmoji = document.getElementById('clueEmoji');
+      var stageBadge = document.getElementById('stageBadge');
+      var wordTitle = document.getElementById('wordTitle');
+      var guideText = document.getElementById('guideText');
+      var nameInput = document.getElementById('playerNameInput');
+
+      var choiceBtns = [
+        document.getElementById('btnChoice0'),
+        document.getElementById('btnChoice1'),
+        document.getElementById('btnChoice2')
+      ];
+
+      // Input gerakan berkelanjutan (saat tombol ditekan/ditahan)
+      var inputState = {
+        left: false,
+        right: false
+      };
+
+      var game = {
+        screen: 'START', // START, PLAY, ANSWER_ANIM, WIN
+        playerName: 'Budi',
+        qIndex: 0,
+        score: 0,
+        muted: false,
+        time: 0,
+
+        // Posisi dunia & karakter (dikendalikan anak!)
+        worldX: 0,         // Kamera mengikuti karakter
+        charWorldX: 140,   // Posisi X karakter di dunia soal saat ini
+        charY: 0,          // Ketinggian lompat (negatif = ke atas)
+        charVy: 0,
+        jumping: false,
+        facing: 1,         // 1 = kanan, -1 = kiri
+        isMoving: false,
+
+        // Rintangan alami hutan (batu berlumut & batang pohon)
+        obstacles: [],
+        // Target tantangan (3 posisi di dunia soal saat ini)
+        targets: [],
+
+        // State Danau Hutan 3D (Tantangan 4)
+        boatXRatio: 0.18,  // 0.12 .. 0.78 (dikendalikan maju/mundur oleh anak)
+        boatLane: 1,       // 0 = Atas/Kiri, 1 = Tengah, 2 = Bawah/Kanan
+        boatVisualLane: 1,
+        lakeCoins: [],
+
+        // Efek perayaan & atmosfer hutan
+        hitIdx: -1,
+        hitBounce: 0,
+        wrongCooldown: 0,
+        podiumAnim: 0,
+        confetti: [],
+        fireflies: [],
+        butterflies: [],
+        hitboxes: []
+      };
+
+      // Inisialisasi partikel serbuk cahaya hutan & kupu-kupu
+      for (var f = 0; f < 24; f++) {
+        game.fireflies.push({
+          x: Math.random(),
+          y: 0.15 + Math.random() * 0.65,
+          r: 2 + Math.random() * 2.5,
+          speed: 0.2 + Math.random() * 0.5,
+          phase: Math.random() * 6.28
+        });
+      }
+      var bfColors = ['#facc15', '#38bdf8', '#f472b6', '#fb923c'];
+      for (var b = 0; b < 5; b++) {
+        game.butterflies.push({
+          x: 0.2 + b * 0.16,
+          y: 0.35 + (b % 3) * 0.12,
+          color: bfColors[b % bfColors.length],
+          phase: b * 1.4
+        });
+      }
+
+      // ==========================================================
+      // 3. WEB AUDIO API (MUSIK HUTAN CERIA & SFX) + WEB SPEECH API
+      // ==========================================================
+      var audioCtx = null;
+      var bgmInterval = null;
+      var indonesianVoice = null;
+
+      function loadVoices() {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          var voices = window.speechSynthesis.getVoices();
+          for (var i = 0; i < voices.length; i++) {
+            if (voices[i].lang && voices[i].lang.toLowerCase().indexOf('id') !== -1) {
+              indonesianVoice = voices[i];
+              break;
+            }
+          }
+        } catch (e) {}
+      }
+
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      function unlockAudio() {
+        try {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (e) {}
+      }
+
+      function playNote(freq, dur, type, vol, delay) {
+        if (game.muted) return;
+        try {
+          unlockAudio();
+          if (!audioCtx) return;
+          var t0 = audioCtx.currentTime + (delay || 0);
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(vol || 0.08, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur);
+        } catch (e) {}
+      }
+
+      function playSFX(type) {
+        if (game.muted) return;
+        if (type === 'jump') {
+          playNote(340, 0.12, 'triangle', 0.11, 0);
+          playNote(540, 0.16, 'triangle', 0.11, 0.06);
+        } else if (type === 'step') {
+          playNote(180 + Math.random() * 40, 0.04, 'sine', 0.03, 0);
+        } else if (type === 'splash') {
+          playNote(240, 0.11, 'sine', 0.08, 0);
+          playNote(330, 0.13, 'triangle', 0.07, 0.05);
+        } else if (type === 'coin') {
+          playNote(988, 0.09, 'sine', 0.11, 0);
+          playNote(1319, 0.2, 'sine', 0.11, 0.07);
+        } else if (type === 'correct') {
+          playNote(523.25, 0.13, 'triangle', 0.13, 0);
+          playNote(659.25, 0.13, 'triangle', 0.13, 0.1);
+          playNote(783.99, 0.13, 'triangle', 0.13, 0.2);
+          playNote(1046.5, 0.32, 'triangle', 0.14, 0.3);
+        } else if (type === 'wrong') {
+          playNote(260, 0.16, 'sawtooth', 0.07, 0);
+          playNote(195, 0.24, 'sawtooth', 0.07, 0.14);
+        } else if (type === 'win') {
+          var notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          var times = [0, 0.14, 0.28, 0.42, 0.62, 0.78];
+          for (var i = 0; i < notes.length; i++) {
+            playNote(notes[i], 0.24, 'triangle', 0.14, times[i]);
+          }
+        }
+      }
+
+      function startMusic() {
+        if (bgmInterval) clearInterval(bgmInterval);
+        var notes = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1046, 880, 784, 659, 587];
+        var idx = 0;
+        bgmInterval = setInterval(function () {
+          if (game.muted || game.screen === 'START') return;
+          playNote(notes[idx % notes.length], 0.22, 'sine', 0.02, 0);
+          idx++;
+        }, 440);
+      }
+
+      function speak(template) {
+        var msg = template.replace(/\{NAME\}/g, game.playerName);
+        guideText.textContent = msg;
+        if (game.muted) return;
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(msg);
+          u.lang = 'id-ID';
+          if (indonesianVoice) u.voice = indonesianVoice;
+          u.pitch = 1.15;
+          u.rate = 0.92;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      // ==========================================================
+      // 4. LOGIKA DUNIA SOAL, RINTANGAN & PENYELESAIAN JAWABAN
+      // ==========================================================
+      function showToast(text, good) {
+        feedbackToast.textContent = text;
+        feedbackToast.style.borderColor = good ? '#22c55e' : '#f97316';
+        feedbackToast.style.color = good ? '#15803d' : '#c2410c';
+        feedbackToast.classList.remove('hidden');
+        setTimeout(function () {
+          feedbackToast.classList.add('hidden');
+        }, 1500);
+      }
+
+      function addConfetti(count) {
+        var palette = ['#f43f5e', '#facc15', '#38bdf8', '#4ade80', '#a855f7', '#fb923c'];
+        for (var i = 0; i < count; i++) {
+          game.confetti.push({
+            x: Math.random() * canvas.width,
+            y: -15 - Math.random() * 140,
+            vx: (Math.random() - 0.5) * 3,
+            vy: 2 + Math.random() * 3.5,
+            size: 7 + Math.random() * 6,
+            rot: Math.random() * 6.28,
+            vrot: (Math.random() - 0.5) * 0.14,
+            color: palette[i % palette.length]
+          });
+        }
+      }
+
+      function setupStageWorld(q) {
+        game.charWorldX = 120;
+        game.worldX = 0;
+        game.charY = 0;
+        game.charVy = 0;
+        game.jumping = false;
+        game.facing = 1;
+        game.hitIdx = -1;
+        game.hitBounce = 0;
+        game.wrongCooldown = 0;
+
+        if (q.stage === 4) {
+          // Setup Danau Hutan 3D
+          game.boatXRatio = 0.16;
+          game.boatLane = 1;
+          game.boatVisualLane = 1;
+          game.lakeCoins = [];
+          for (var lane = 0; lane < 3; lane++) {
+            for (var c = 0; c < 3; c++) {
+              game.lakeCoins.push({
+                lane: lane,
+                xRatio: 0.36 + c * 0.12,
+                taken: false
+              });
+            }
+          }
+        } else {
+          // Setup Rintangan Hutan & 3 Target Interaktif di dunia
+          game.obstacles = [
+            { x: 275, type: 'rock', w: 54, h: 42 },
+            { x: 545, type: 'log', w: 64, h: 46 }
+          ];
+          game.targets = [
+            { idx: 0, x: 395, letter: q.choices[0] },
+            { idx: 1, x: 675, letter: q.choices[1] },
+            { idx: 2, x: 920, letter: q.choices[2] }
+          ];
+        }
+      }
+
+      function loadQuestion(idx) {
+        game.qIndex = idx;
+        game.screen = 'PLAY';
+        inputState.left = false;
+        inputState.right = false;
+
+        var q = QUESTIONS[idx];
+        hudName.textContent = game.playerName;
+        hudScore.textContent = game.score;
+        hudStep.textContent = (idx + 1) + ' / ' + QUESTIONS.length;
+        clueEmoji.textContent = q.emoji;
+        stageBadge.textContent = q.stageTitle;
+        wordTitle.textContent = 'Benda: ' + q.word + ' — Cari Huruf "' + q.answer + '"!';
+
+        for (var i = 0; i < 3; i++) {
+          choiceBtns[i].textContent = q.choices[i];
+        }
+
+        if (q.stage === 4) {
+          landControls.classList.add('hidden');
+          lakeControls.classList.remove('hidden');
+        } else {
+          lakeControls.classList.add('hidden');
+          landControls.classList.remove('hidden');
+        }
+
+        setupStageWorld(q);
+        speak(q.voice);
+      }
+
+      function evaluateChoice(choiceIdx) {
+        if (game.screen !== 'PLAY') return;
+        var q = QUESTIONS[game.qIndex];
+        var picked = q.choices[choiceIdx];
+
+        if (picked === q.answer) {
+          game.screen = 'ANSWER_ANIM';
+          inputState.left = false;
+          inputState.right = false;
+          game.hitIdx = choiceIdx;
+          game.hitBounce = 1.0;
+          game.score += 10;
+          hudScore.textContent = game.score;
+          playSFX('correct');
+          addConfetti(34);
+
+          showToast('Yeay! Benar "' + q.answer + '" untuk ' + q.word + '! ⭐', true);
+          speak('Hore! Pintar sekali {NAME}! Huruf ' + q.answer + ' untuk ' + q.word + '!');
+
+          setTimeout(function () {
+            if (game.qIndex + 1 < QUESTIONS.length) {
+              loadQuestion(game.qIndex + 1);
+            } else {
+              showWinPodium();
+            }
+          }, 2100);
+        } else {
+          if (game.wrongCooldown > 0) return;
+          game.wrongCooldown = 55;
+          playSFX('wrong');
+          showToast('Ups, itu huruf "' + picked + '". Coba cari huruf "' + q.answer + '"!', false);
+          speak('Belum tepat {NAME}, itu huruf ' + picked + '. Ayo gerakkan ke huruf awal dari kata ' + q.word + '!');
+        }
+      }
+
+      function showWinPodium() {
+        game.screen = 'WIN';
+        game.podiumAnim = 0;
+        inputState.left = false;
+        inputState.right = false;
+        hud.classList.add('hidden');
+        controls.classList.add('hidden');
+        winOverlay.classList.remove('hidden');
+
+        document.getElementById('winHeading').textContent = 'Selamat Juara 1, ' + game.playerName + '! 🏆';
+        document.getElementById('winSubtext').textContent =
+          game.playerName + ' berhasil menjelajahi hutan 3D dan meraih ' + game.score + ' bintang di Podium Juara 1!';
+
+        playSFX('win');
+        addConfetti(90);
+        speak('Selamat {NAME}! Kamu hebat sekali dan berhasil naik ke Podium Juara Satu! Hore!');
+      }
+
+      function startNewGame() {
+        unlockAudio();
+        var raw = (nameInput.value || '').trim();
+        game.playerName = raw.length > 0 ? raw : 'Budi';
+        game.score = 0;
+        game.confetti = [];
+
+        startOverlay.classList.add('hidden');
+        winOverlay.classList.add('hidden');
+        hud.classList.remove('hidden');
+        controls.classList.remove('hidden');
+
+        startMusic();
+        loadQuestion(0);
+      }
+
+      function triggerJump() {
+        if (game.screen !== 'PLAY') return;
+        if (!game.jumping) {
+          game.jumping = true;
+          game.charVy = -15.6;
+          playSFX('jump');
+        }
+      }
+
+      function steerBoat(delta) {
+        if (game.screen !== 'PLAY') return;
+        var next = Math.max(0, Math.min(2, game.boatLane + delta));
+        if (next !== game.boatLane) {
+          game.boatLane = next;
+          playSFX('splash');
+        }
+      }
+
+      // ==========================================================
+      // 5. EVENT LISTENERS NAVIGASI (HOLD TOUCH, MOUSE, KEYBOARD)
+      // ==========================================================
+      function bindHoldButton(btn, dirKey) {
+        function down(e) {
+          if (e) e.preventDefault();
+          unlockAudio();
+          inputState[dirKey] = true;
+          btn.classList.add('pressed');
+        }
+        function up(e) {
+          if (e) e.preventDefault();
+          inputState[dirKey] = false;
+          btn.classList.remove('pressed');
+        }
+        btn.addEventListener('mousedown', down);
+        btn.addEventListener('touchstart', down, { passive: false });
+        btn.addEventListener('mouseup', up);
+        btn.addEventListener('mouseleave', up);
+        btn.addEventListener('touchend', up);
+        btn.addEventListener('touchcancel', up);
+      }
+
+      bindHoldButton(document.getElementById('btnBack'), 'left');
+      bindHoldButton(document.getElementById('btnForward'), 'right');
+      bindHoldButton(document.getElementById('btnBoatBack'), 'left');
+      bindHoldButton(document.getElementById('btnBoatFwd'), 'right');
+
+      document.getElementById('btnJump').addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        unlockAudio();
+        triggerJump();
+      });
+      document.getElementById('btnJump').addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        unlockAudio();
+        triggerJump();
+      }, { passive: false });
+
+      document.getElementById('btnSteerUp').addEventListener('click', function () {
+        unlockAudio();
+        steerBoat(-1);
+      });
+      document.getElementById('btnSteerDown').addEventListener('click', function () {
+        unlockAudio();
+        steerBoat(1);
+      });
+
+      document.getElementById('btnStart').addEventListener('click', startNewGame);
+      document.getElementById('btnRestart').addEventListener('click', startNewGame);
+
+      document.getElementById('btnRepeatVoice').addEventListener('click', function () {
+        unlockAudio();
+        var q = QUESTIONS[game.qIndex];
+        if (q) speak(q.voice);
+      });
+
+      document.getElementById('btnToggleAudio').addEventListener('click', function () {
+        game.muted = !game.muted;
+        this.textContent = game.muted ? '🔇 Suara: OFF' : '🎵 Suara: ON';
+        if (game.muted && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      });
+
+      choiceBtns.forEach(function (btn, idx) {
+        btn.addEventListener('click', function () {
+          unlockAudio();
+          var q = QUESTIONS[game.qIndex];
+          if (q && q.stage === 4) {
+            game.boatLane = idx;
+          }
+          evaluateChoice(idx);
+        });
+      });
+
+      canvas.addEventListener('click', function (e) {
+        if (game.screen !== 'PLAY') return;
+        var rect = canvas.getBoundingClientRect();
+        var mx = e.clientX - rect.left;
+        var my = e.clientY - rect.top;
+
+        for (var i = 0; i < game.hitboxes.length; i++) {
+          var hb = game.hitboxes[i];
+          if (mx >= hb.x && mx <= hb.x + hb.w && my >= hb.y && my <= hb.y + hb.h) {
+            unlockAudio();
+            var q = QUESTIONS[game.qIndex];
+            if (q && q.stage === 4) {
+              game.boatLane = hb.idx;
+            }
+            evaluateChoice(hb.idx);
+            return;
+          }
+        }
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (game.screen === 'START') {
+          if (e.key === 'Enter') startNewGame();
+          return;
+        }
+        var q = QUESTIONS[game.qIndex];
+        if (!q) return;
+
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          inputState.left = true;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          inputState.right = true;
+        }
+
+        if (q.stage === 4) {
+          if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+            e.preventDefault();
+            steerBoat(-1);
+          }
+          if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+            e.preventDefault();
+            steerBoat(1);
+          }
+        } else {
+          if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+            e.preventDefault();
+            triggerJump();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', function (e) {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          inputState.left = false;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          inputState.right = false;
+        }
+      });
+
+      // ==========================================================
+      // 6. UPDATE FISIKA & KONTROL ANAK
+      // ==========================================================
+      var stepSoundTimer = 0;
+
+      function updateGame() {
+        game.time += 0.03;
+        if (game.wrongCooldown > 0) game.wrongCooldown--;
+        if (game.hitBounce > 0) game.hitBounce = Math.max(0, game.hitBounce - 0.05);
+
+        if (game.screen !== 'PLAY') {
+          game.isMoving = false;
+          return;
+        }
+
+        var q = QUESTIONS[game.qIndex];
+        if (!q) return;
+
+        if (q.stage === 4) {
+          // Navigasi perahu di Danau Hutan 3D oleh anak
+          var boatSpeed = 0.0068;
+          game.isMoving = false;
+          if (inputState.right) {
+            game.boatXRatio = Math.min(0.76, game.boatXRatio + boatSpeed);
+            game.facing = 1;
+            game.isMoving = true;
+          }
+          if (inputState.left) {
+            game.boatXRatio = Math.max(0.12, game.boatXRatio - boatSpeed);
+            game.facing = -1;
+            game.isMoving = true;
+          }
+
+          if (game.isMoving) {
+            stepSoundTimer++;
+            if (stepSoundTimer % 18 === 0) playSFX('splash');
+          }
+
+          // Ambil koin di jalur danau
+          for (var c = 0; c < game.lakeCoins.length; c++) {
+            var coin = game.lakeCoins[c];
+            if (!coin.taken && coin.lane === game.boatLane && Math.abs(game.boatXRatio - coin.xRatio) < 0.045) {
+              coin.taken = true;
+              game.score += 2;
+              hudScore.textContent = game.score;
+              playSFX('coin');
+            }
+          }
+
+          // Cek tabrakan perahu dengan pelampung huruf di ujung jalur (xRatio >= 0.71)
+          if (game.boatXRatio >= 0.71) {
+            var chosenLane = game.boatLane;
+            if (q.choices[chosenLane] !== q.answer) {
+              // Mundurkan sedikit agar anak bisa belok ke jalur lain
+              game.boatXRatio = 0.56;
+            }
+            evaluateChoice(chosenLane);
+          }
+        } else {
+          // Navigasi karakter darat di Hutan 3D oleh anak
+          var speed = 4.5;
+          game.isMoving = false;
+
+          if (inputState.right) {
+            game.charWorldX += speed;
+            game.facing = 1;
+            game.isMoving = true;
+          }
+          if (inputState.left) {
+            game.charWorldX = Math.max(60, game.charWorldX - speed);
+            game.facing = -1;
+            game.isMoving = true;
+          }
+          game.charWorldX = Math.min(1040, game.charWorldX);
+
+          if (game.isMoving && !game.jumping) {
+            stepSoundTimer++;
+            if (stepSoundTimer % 14 === 0) playSFX('step');
+          }
+
+          // Fisika lompat
+          if (game.jumping) {
+            game.charY += game.charVy;
+            game.charVy += 0.82;
+            if (game.charY >= 0) {
+              game.charY = 0;
+              game.charVy = 0;
+              game.jumping = false;
+            }
+          }
+
+          // Interaksi rintangan alami hutan (Batu Berlumut & Batang Kayu)
+          // Jika anak menabrak tanpa melompat, karakter tertahan lembut & otomatis dibantu lompat kecil agar tidak frustrasi
+          for (var o = 0; o < game.obstacles.length; o++) {
+            var obs = game.obstacles[o];
+            var dx = Math.abs(game.charWorldX - obs.x);
+            if (dx < obs.w * 0.55 && game.charY > -obs.h + 8) {
+              // Tolak halus mundur sedikit dan beri hint lompat
+              if (game.charWorldX < obs.x) {
+                game.charWorldX = obs.x - obs.w * 0.55;
+              } else {
+                game.charWorldX = obs.x + obs.w * 0.55;
+              }
+            }
+          }
+
+          // Interaksi dengan 3 Target Tantangan (Kotak, Balon, atau Gerbang Pintu)
+          for (var t = 0; t < game.targets.length; t++) {
+            var tgt = game.targets[t];
+            var dist = Math.abs(game.charWorldX - tgt.x);
+
+            if (q.stage === 1) {
+              // Tantangan 1: Menyundul kotak saat melompat di bawahnya
+              if (dist < 44 && game.charY < -52) {
+                game.charVy = 3.5; // memantul ke bawah setelah menyundul
+                evaluateChoice(tgt.idx);
+                break;
+              }
+            } else if (q.stage === 2) {
+              // Tantangan 2: Menangkap balon saat melompat di dekatnya
+              if (dist < 46 && game.charY < -55) {
+                evaluateChoice(tgt.idx);
+                break;
+              }
+            } else if (q.stage === 3) {
+              // Tantangan 3: Berjalan masuk melewati pintu gerbang hutan
+              if (dist < 30 && game.charY > -45) {
+                evaluateChoice(tgt.idx);
+                break;
+              }
+            }
+          }
+
+          // Kamera mengikuti karakter dengan halus
+          var desiredCam = Math.max(0, Math.min(1150 - canvas.width, game.charWorldX - canvas.width * 0.28));
+          game.worldX += (desiredCam - game.worldX) * 0.12;
+        }
+      }
+
+      // ==========================================================
+      // 7. MESIN RENDER HUTAN 3D BERLAPIS (MULTI-LAYER 3D PERSPECTIVE)
+      // ==========================================================
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function roundBox(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      // Gambar Pohon Hutan 3D realistis (batang bertekstur kulit kayu, akar, & tajuk daun berlapis)
+      function drawRealisticTree3D(x, groundY, scale, variant) {
+        ctx.save();
+        ctx.translate(x, groundY);
+        ctx.scale(scale, scale);
+
+        // Bayangan pohon di tanah
+        ctx.fillStyle = 'rgba(10, 46, 24, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(8, 2, 58, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Batang pohon 3D dengan gradasi silinder (cahaya kiri, bayangan kanan)
+        var trunkGrad = ctx.createLinearGradient(-18, 0, 20, 0);
+        trunkGrad.addColorStop(0, '#854d0e');
+        trunkGrad.addColorStop(0.35, '#713f12');
+        trunkGrad.addColorStop(1, '#3f2209');
+
+        ctx.fillStyle = trunkGrad;
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        ctx.quadraticCurveTo(-13, -65, -14, -145);
+        ctx.lineTo(14, -145);
+        ctx.quadraticCurveTo(13, -65, 24, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cabang utama kiri & kanan
+        ctx.strokeStyle = '#5c3310';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-4, -110);
+        ctx.quadraticCurveTo(-28, -130, -42, -148);
+        ctx.moveTo(4, -118);
+        ctx.quadraticCurveTo(30, -138, 45, -152);
+        ctx.stroke();
+
+        // Tekstur garis kulit kayu
+        ctx.strokeStyle = 'rgba(28, 14, 3, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-5, -12);
+        ctx.lineTo(-4, -115);
+        ctx.moveTo(4, -8);
+        ctx.lineTo(6, -125);
+        ctx.stroke();
+
+        // Tajuk Rimbun Daun 3D (lapisan belakang gelap -> tengah hijau hutan -> puncak terkena sinar matahari)
+        var puffs = variant === 0
+          ? [
+              { dx: -44, dy: -152, r: 44, c1: '#14532d', c2: '#166534' },
+              { dx: 44, dy: -150, r: 42, c1: '#14532d', c2: '#15803d' },
+              { dx: 0, dy: -188, r: 54, c1: '#15803d', c2: '#22c55e' },
+              { dx: -26, dy: -168, r: 40, c1: '#16a34a', c2: '#4ade80' },
+              { dx: 24, dy: -166, r: 38, c1: '#15803d', c2: '#22c55e' }
+            ]
+          : [
+              { dx: -48, dy: -146, r: 40, c1: '#064e3b', c2: '#065f46' },
+              { dx: 46, dy: -144, r: 42, c1: '#064e3b', c2: '#047857' },
+              { dx: 0, dy: -194, r: 50, c1: '#047857', c2: '#10b981' },
+              { dx: -20, dy: -172, r: 42, c1: '#059669', c2: '#34d399' },
+              { dx: 22, dy: -170, r: 38, c1: '#047857', c2: '#10b981' }
+            ];
+
+        for (var i = 0; i < puffs.length; i++) {
+          var p = puffs[i];
+          var g = ctx.createRadialGradient(p.dx - p.r * 0.3, p.dy - p.r * 0.3, p.r * 0.15, p.dx, p.dy, p.r);
+          g.addColorStop(0, p.c2);
+          g.addColorStop(1, p.c1);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.dx, p.dy, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Gambar Semak Pakis & Jamur Hutan
+      function drawForestDetail(x, y, scale, kind) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        if (kind === 0) {
+          // Semak pakis hijau rimbun
+          var angles = [-0.9, -0.45, 0, 0.45, 0.9];
+          for (var a = 0; a < angles.length; a++) {
+            ctx.save();
+            ctx.rotate(angles[a]);
+            ctx.fillStyle = a % 2 === 0 ? '#16a34a' : '#15803d';
+            ctx.beginPath();
+            ctx.ellipse(0, -18, 7, 20, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        } else {
+          // Jamur hutan merah berbintik putih
+          ctx.fillStyle = '#fef3c7';
+          roundBox(-5, -16, 10, 16, 3);
+          ctx.fill();
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(0, -16, 15, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-6, -21, 2.5, 0, Math.PI * 2);
+          ctx.arc(4, -23, 3, 0, Math.PI * 2);
+          ctx.arc(1, -18, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Latar Langit, Pegunungan Kabut, Sinar Matahari Hutan (God Rays), dan Lapisan Pohon 3D
+      function drawForestBackdrop(w, h, horizonY, camX) {
+        // 1. Langit kanopi hutan cerah
+        var sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#0ea5e9');
+        sky.addColorStop(0.55, '#bae6fd');
+        sky.addColorStop(1, '#dcfce7');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, horizonY + 10);
+
+        // 2. Matahari & Sinar Cahaya Menembus Kanopi Hutan (Sunbeams)
+        var sunX = w * 0.82;
+        var sunY = h * 0.14;
+        var sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 130);
+        sunGlow.addColorStop(0, 'rgba(254, 249, 195, 0.95)');
+        sunGlow.addColorStop(0.4, 'rgba(253, 224, 71, 0.35)');
+        sunGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 130, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Berkas cahaya diagonal lembut
+        ctx.save();
+        ctx.fillStyle = 'rgba(254, 252, 232, 0.11)';
+        for (var r = 0; r < 4; r++) {
+          var rx = w * (0.2 + r * 0.22) - ((camX * 0.05) % 120);
+          ctx.beginPath();
+          ctx.moveTo(rx, 0);
+          ctx.lineTo(rx + 65, 0);
+          ctx.lineTo(rx - 90, horizonY);
+          ctx.lineTo(rx - 180, horizonY);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 3. Pegunungan Hutan Jauh (Atmospheric Perspective)
+        ctx.fillStyle = '#6ee7b7';
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        for (var mx = -100; mx <= w + 200; mx += 160) {
+          var shift = (camX * 0.08) % 320;
+          var peak = horizonY - 95 - Math.sin((mx + shift) * 0.012) * 38;
+          ctx.lineTo(mx - shift, peak);
+        }
+        ctx.lineTo(w + 200, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 4. Lapisan Siluet Hutan Jauh (Depth Layer 1)
+        ctx.fillStyle = '#15803d';
+        var farSpacing = 130;
+        var farStart = -((camX * 0.22) % farSpacing) - farSpacing;
+        for (var fx = farStart; fx < w + farSpacing; fx += farSpacing) {
+          ctx.beginPath();
+          ctx.arc(fx, horizonY - 12, 68, Math.PI, 0);
+          ctx.arc(fx + 55, horizonY - 4, 56, Math.PI, 0);
+          ctx.fill();
+        }
+
+        // 5. Lapisan Pohon Hutan Menengah 3D (Depth Layer 2)
+        var midSpacing = 240;
+        var midStart = -((camX * 0.48) % midSpacing) - midSpacing;
+        var idx = 0;
+        for (var tx = midStart; tx < w + midSpacing; tx += midSpacing) {
+          drawRealisticTree3D(tx, horizonY + 4, 0.78, idx % 2);
+          idx++;
+        }
+
+        // 6. Kabut Pagi Tipis di Celah Pepohonan
+        var mist = ctx.createLinearGradient(0, horizonY - 55, 0, horizonY + 12);
+        mist.addColorStop(0, 'rgba(236, 253, 245, 0)');
+        mist.addColorStop(1, 'rgba(236, 253, 245, 0.42)');
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, horizonY - 55, w, 67);
+      }
+
+      function drawAtmosphereParticles(w, h) {
+        // Serbuk cahaya hutan (Kunang-kunang siang)
+        for (var i = 0; i < game.fireflies.length; i++) {
+          var f = game.fireflies[i];
+          var fx = ((f.x * w + Math.sin(game.time * f.speed + f.phase) * 28) + w) % w;
+          var fy = f.y * h + Math.cos(game.time * 1.4 + f.phase) * 14;
+          var alpha = 0.35 + Math.sin(game.time * 3 + f.phase) * 0.3;
+          ctx.fillStyle = 'rgba(254, 240, 138, ' + Math.max(0.1, alpha) + ')';
+          ctx.beginPath();
+          ctx.arc(fx, fy, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Kupu-kupu hutan beterbangan
+        for (var b = 0; b < game.butterflies.length; b++) {
+          var bf = game.butterflies[b];
+          var bx = ((bf.x * w + Math.sin(game.time * 0.8 + bf.phase) * 55) + w) % w;
+          var by = bf.y * h + Math.sin(game.time * 2.6 + bf.phase) * 18;
+          var flap = Math.abs(Math.sin(game.time * 12 + bf.phase));
+
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.fillStyle = bf.color;
+          ctx.beginPath();
+          ctx.ellipse(-4 * flap, -3, 6 * flap + 2, 4, -0.4, 0, Math.PI * 2);
+          ctx.ellipse(4 * flap, -3, 6 * flap + 2, 4, 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Karakter Petualang Hutan 3D
+      function drawHero3D(x, y, scale, facing, moving, cheering) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale * facing, scale);
+
+        var swing = moving ? Math.sin(game.time * 14) * 10 : 0;
+        var armY = cheering ? -22 + Math.sin(game.time * 10) * 6 : -swing * 0.65;
+
+        // Kaki
+        ctx.fillStyle = '#1e3a8a';
+        roundBox(-13 + swing * 0.5, -24, 10, 24, 4);
+        ctx.fill();
+        roundBox(3 - swing * 0.5, -24, 10, 24, 4);
+        ctx.fill();
+
+        // Sepatu bot petualang
+        ctx.fillStyle = '#92400e';
+        roundBox(-15 + swing * 0.5, -7, 14, 8, 4);
+        ctx.fill();
+        roundBox(2 - swing * 0.5, -7, 14, 8, 4);
+        ctx.fill();
+
+        // Ransel kecil di punggung
+        ctx.fillStyle = '#f59e0b';
+        roundBox(-22, -50, 10, 22, 5);
+        ctx.fill();
+
+        // Badan & Rompi Petualang
+        ctx.fillStyle = '#ef4444';
+        roundBox(-16, -52, 32, 30, 9);
+        ctx.fill();
+        ctx.fillStyle = '#2563eb';
+        roundBox(-13, -40, 26, 18, 5);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(-6, -34, 2.6, 0, Math.PI * 2);
+        ctx.arc(6, -34, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tangan
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(-19, -38 + armY, 6, 0, Math.PI * 2);
+        ctx.arc(19, -38 + armY, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kepala & Topi Rimba
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(0, -68, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(0, -72, 18, Math.PI, 0);
+        ctx.fill();
+        roundBox(-18, -76, 40, 6, 3);
+        ctx.fill();
+
+        // Mata & Senyum Ceria
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(7, -68, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(6, -63, 5.5, 0.1 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // ==========================================================
+      // 8. RENDER ADEGAN DARAT HUTAN 3D (TANTANGAN 1, 2, 3)
+      // ==========================================================
+      function drawLandForestScene(w, h, q) {
+        var groundY = h * 0.72;
+        drawForestBackdrop(w, h, groundY, game.worldX);
+
+        // Lantai Hutan Berperspektif 3D (Rumput Tepi -> Jalan Setapak Tanah -> Rumput Depan)
+        var earthGrad = ctx.createLinearGradient(0, groundY, 0, h);
+        earthGrad.addColorStop(0, '#16a34a');
+        earthGrad.addColorStop(0.14, '#15803d');
+        earthGrad.addColorStop(0.16, '#92400e');
+        earthGrad.addColorStop(0.55, '#78350f');
+        earthGrad.addColorStop(1, '#451a03');
+        ctx.fillStyle = earthGrad;
+        ctx.fillRect(0, groundY - 6, w, h - groundY + 6);
+
+        // Jalur setapak tanah terang di permukaan pijakan
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(0, groundY + 6, w, 24);
+
+        // Kerikil & tekstur tanah berperspektif
+        ctx.fillStyle = '#78350f';
+        var step = 75;
+        var off = -(game.worldX % step);
+        for (var gx = off - step; gx < w + step; gx += step) {
+          ctx.beginPath();
+          ctx.ellipse(gx + 22, groundY + 18, 12, 4, 0, 0, Math.PI * 2);
+          ctx.ellipse(gx + 54, groundY + 24, 8, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Semak Pakis & Jamur di sepanjang pinggir jalan setapak
+        var decStep = 190;
+        var decStart = -((game.worldX * 0.92) % decStep) - decStep;
+        var dIdx = 0;
+        for (var dx = decStart; dx < w + decStep; dx += decStep) {
+          drawForestDetail(dx, groundY + 4, 0.95, dIdx % 2);
+          dIdx++;
+        }
+
+        // Rintangan Alami Hutan (Batu Berlumut & Batang Pohon Tumbang)
+        for (var o = 0; o < game.obstacles.length; o++) {
+          var obs = game.obstacles[o];
+          var sx = obs.x - game.worldX;
+          if (sx < -80 || sx > w + 80) continue;
+
+          if (obs.type === 'rock') {
+            // Batu besar berlumut 3D
+            var rg = ctx.createRadialGradient(sx - 8, groundY - 26, 5, sx, groundY - 18, 32);
+            rg.addColorStop(0, '#94a3b8');
+            rg.addColorStop(1, '#475569');
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.arc(sx, groundY - 14, 26, Math.PI, 0);
+            ctx.fill();
+
+            // Lumut hijau di atas batu
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.arc(sx - 4, groundY - 28, 16, Math.PI, 0);
+            ctx.fill();
+          } else {
+            // Batang pohon tumbang 3D
+            ctx.fillStyle = '#713f12';
+            roundBox(sx - 30, groundY - 40, 60, 40, 10);
+            ctx.fill();
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(sx + 22, groundY - 20, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sx + 22, groundY - 20, 8, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // 3 Target Tantangan di Dunia Hutan (Kotak Kayu, Balon Udara, atau Gerbang Pintu)
+        game.hitboxes = [];
+        for (var t = 0; t < game.targets.length; t++) {
+          var tgt = game.targets[t];
+          var tx = tgt.x - game.worldX;
+          var isHit = game.hitIdx === tgt.idx;
+          var bounce = isHit ? -Math.sin(game.hitBounce * Math.PI) * 26 : Math.sin(game.time * 3 + t) * 5;
+
+          if (q.stage === 1) {
+            // Tantangan 1: Kotak Kayu Hutan 3D
+            var bs = 64;
+            var by = groundY - 146 + bounce;
+
+            // Sisi samping 3D kotak
+            ctx.fillStyle = '#b45309';
+            roundBox(tx - bs / 2 + 6, by - 5, bs, bs, 12);
+            ctx.fill();
+
+            // Muka depan kotak
+            ctx.fillStyle = isHit ? '#22c55e' : '#facc15';
+            roundBox(tx - bs / 2, by, bs, bs, 12);
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.fillStyle = isHit ? '#ffffff' : '#78350f';
+            ctx.font = '900 32px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tgt.letter, tx, by + bs / 2 + 2);
+
+            game.hitboxes.push({ idx: tgt.idx, x: tx - 36, y: by - 8, w: 72, h: 76 });
+          } else if (q.stage === 2) {
+            // Tantangan 2: Balon Udara Warna-warni
+            var balY = groundY - 160 + Math.sin(game.time * 2.5 + t * 1.3) * 12 + bounce;
+            var colors = ['#f43f5e', '#8b5cf6', '#0ea5e9'];
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(tx, balY + 34);
+            ctx.lineTo(tx, balY + 78);
+            ctx.stroke();
+
+            ctx.fillStyle = isHit ? '#22c55e' : colors[t];
+            ctx.beginPath();
+            ctx.ellipse(tx, balY, 31, 37, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 3.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 30px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tgt.letter, tx, balY + 2);
+
+            game.hitboxes.push({ idx: tgt.idx, x: tx - 35, y: balY - 38, w: 70, h: 80 });
+          } else if (q.stage === 3) {
+            // Tantangan 3: Pintu Gerbang Kayu Hutan 3D
+            var gw = 66;
+            var gh = 100;
+            var gy = groundY - gh + bounce * 0.35;
+
+            ctx.fillStyle = '#3f2209';
+            roundBox(tx - gw / 2 - 6, gy - 6, gw + 12, gh + 6, 24);
+            ctx.fill();
+
+            ctx.fillStyle = isHit ? '#22c55e' : '#854d0e';
+            roundBox(tx - gw / 2, gy, gw, gh, 20);
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#fbbf24';
+            ctx.stroke();
+
+            ctx.fillStyle = '#fef08a';
+            roundBox(tx - 22, gy + 16, 44, 42, 9);
+            ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 28px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tgt.letter, tx, gy + 38);
+
+            game.hitboxes.push({ idx: tgt.idx, x: tx - 38, y: gy - 6, w: 76, h: gh + 8 });
+          }
+        }
+
+        // Bayangan dinamis karakter di tanah hutan (mengecil saat melompat tinggi)
+        var heroScreenX = game.charWorldX - game.worldX;
+        var shadowScale = Math.max(0.45, 1 + game.charY / 220);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(heroScreenX, groundY + 4, 24 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gambar Karakter Petualang
+        drawHero3D(heroScreenX, groundY + game.charY, 1.0, game.facing, game.isMoving, game.screen === 'ANSWER_ANIM');
+
+        // Pohon Latar Depan (Foreground Parallax Depth Layer) untuk kesan hutan 3D mendalam
+        var fgSpacing = 620;
+        var fgStart = -((game.worldX * 1.35) % fgSpacing) - 120;
+        for (var fgx = fgStart; fgx < w + fgSpacing; fgx += fgSpacing) {
+          drawRealisticTree3D(fgx, h + 15, 1.38, 0);
+        }
+
+        drawAtmosphereParticles(w, h);
+      }
+
+      // ==========================================================
+      // 9. RENDER ADEGAN DANAU HUTAN 3D BERBELOK (TANTANGAN 4)
+      // ==========================================================
+      function drawLakeForestScene(w, h, q) {
+        var lakeTop = h * 0.43;
+        var lakeBottom = h * 0.85;
+
+        drawForestBackdrop(w, h, lakeTop, game.boatXRatio * 240);
+
+        // Permukaan Air Danau Hutan Jernih Berperspektif
+        var water = ctx.createLinearGradient(0, lakeTop, 0, h);
+        water.addColorStop(0, '#38bdf8');
+        water.addColorStop(0.45, '#0284c7');
+        water.addColorStop(1, '#0c4a6e');
+        ctx.fillStyle = water;
+        ctx.fillRect(0, lakeTop, w, h - lakeTop);
+
+        // Pantulan bayangan hijau pepohonan di tepi atas danau
+        ctx.fillStyle = 'rgba(20, 83, 45, 0.25)';
+        ctx.fillRect(0, lakeTop, w, 24);
+
+        // Riak air berkilau
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 2;
+        for (var r = 0; r < 10; r++) {
+          var rx = ((r * 140 + game.time * 22) % (w + 100)) - 50;
+          var ry = lakeTop + 25 + (r % 5) * ((lakeBottom - lakeTop) * 0.17);
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx + 42, ry);
+          ctx.stroke();
+        }
+
+        // 3 Jalur Air Bercabang Berbelok (Atas/Kiri, Tengah, Bawah/Kanan)
+        var startX = w * 0.16;
+        var startY = (lakeTop + lakeBottom) * 0.52;
+        var endX = w * 0.78;
+        var laneYs = [
+          lakeTop + (lakeBottom - lakeTop) * 0.2,
+          lakeTop + (lakeBottom - lakeTop) * 0.52,
+          lakeTop + (lakeBottom - lakeTop) * 0.84
+        ];
+
+        game.hitboxes = [];
+
+        for (var lane = 0; lane < 3; lane++) {
+          var targetY = laneYs[lane];
+          var isSelected = game.boatLane === lane;
+
+          // Jalur air berbelok bercahaya
+          ctx.strokeStyle = isSelected ? 'rgba(254, 240, 138, 0.92)' : 'rgba(255, 255, 255, 0.36)';
+          ctx.lineWidth = isSelected ? 11 : 6;
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.quadraticCurveTo((startX + endX) * 0.5, targetY, endX, targetY);
+          ctx.stroke();
+
+          // Pelampung Huruf Vokal 3D di ujung jalur
+          var bobY = targetY + Math.sin(game.time * 3 + lane) * 4;
+          var isHit = game.hitIdx === lane;
+
+          // Pelampung bundar oranye
+          ctx.fillStyle = '#ea580c';
+          ctx.beginPath();
+          ctx.ellipse(endX, bobY + 18, 36, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          // Papan huruf pelampung
+          ctx.fillStyle = isHit ? '#22c55e' : (isSelected ? '#facc15' : '#ffffff');
+          roundBox(endX - 28, bobY - 28, 56, 50, 14);
+          ctx.fill();
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = '#0369a1';
+          ctx.stroke();
+
+          ctx.fillStyle = isHit ? '#ffffff' : '#0f172a';
+          ctx.font = '900 30px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(q.choices[lane], endX, bobY - 2);
+
+          game.hitboxes.push({ idx: lane, x: endX - 38, y: bobY - 34, w: 76, h: 68 });
+        }
+
+        // Koin Emas di jalur air yang bisa dikumpulkan saat mendayung maju
+        for (var c = 0; c < game.lakeCoins.length; c++) {
+          var coin = game.lakeCoins[c];
+          if (coin.taken) continue;
+          var cx = w * coin.xRatio;
+          var cy = laneYs[coin.lane] - 6 + Math.sin(game.time * 4 + c) * 3;
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#b45309';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        // Posisi Perahu Kayu 3D (Maju/Mundur & Berbelok sesuai kendali anak)
+        game.boatVisualLane += (game.boatLane - game.boatVisualLane) * 0.16;
+        var tProgress = Math.max(0, Math.min(1, (game.boatXRatio - 0.16) / (0.76 - 0.16)));
+        var boatX = w * game.boatXRatio;
+        var targetLaneY = laneYs[0] + (laneYs[2] - laneYs[0]) * (game.boatVisualLane / 2);
+        var boatY = startY + (targetLaneY - startY) * Math.min(1, tProgress * 1.45) + Math.sin(game.time * 4) * 3;
+
+        // Gambar Karakter di dalam perahu
+        drawHero3D(boatX, boatY - 4, 0.82, game.facing, false, game.screen === 'ANSWER_ANIM');
+
+        // Badan Perahu Kayu 3D
+        var boatGrad = ctx.createLinearGradient(0, boatY - 8, 0, boatY + 20);
+        boatGrad.addColorStop(0, '#b45309');
+        boatGrad.addColorStop(1, '#451a03');
+        ctx.fillStyle = boatGrad;
+        ctx.beginPath();
+        ctx.moveTo(boatX - 50, boatY - 8);
+        ctx.lineTo(boatX + 54, boatY - 8);
+        ctx.lineTo(boatX + 36, boatY + 19);
+        ctx.lineTo(boatX - 36, boatY + 19);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.stroke();
+
+        // Dayung kayu bergerak saat anak mendayung maju/mundur
+        var paddleAngle = game.isMoving ? Math.sin(game.time * 14) * 0.55 : 0.2;
+        ctx.save();
+        ctx.translate(boatX, boatY + 2);
+        ctx.rotate(paddleAngle);
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(-10, 26);
+        ctx.stroke();
+        ctx.restore();
+
+        drawAtmosphereParticles(w, h);
+      }
+
+      // ==========================================================
+      // 10. RENDER PODIUM JUARA 1 DI TENGAH HUTAN 3D
+      // ==========================================================
+      function drawWinPodiumScene(w, h) {
+        var floorY = h * 0.72;
+        var cx = w * 0.5;
+
+        drawForestBackdrop(w, h, floorY, 0);
+
+        // Padang rumput hijau meriah & karpet merah juara
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(0, floorY, w, h - floorY);
+
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(cx - 175, floorY);
+        ctx.lineTo(cx + 175, floorY);
+        ctx.lineTo(cx + 260, h);
+        ctx.lineTo(cx - 260, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Podium 2 (Kiri)
+        ctx.fillStyle = '#cbd5e1';
+        roundBox(cx - 148, floorY - 64, 86, 64, 10);
+        ctx.fill();
+        ctx.fillStyle = '#334155';
+        ctx.font = '900 26px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('2', cx - 105, floorY - 26);
+
+        // Podium 3 (Kanan)
+        ctx.fillStyle = '#fdba74';
+        roundBox(cx + 62, floorY - 48, 86, 48, 10);
+        ctx.fill();
+        ctx.fillStyle = '#7c2d12';
+        ctx.fillText('3', cx + 105, floorY - 18);
+
+        // Podium 1 Emas (Tengah)
+        var gold = ctx.createLinearGradient(0, floorY - 112, 0, floorY);
+        gold.addColorStop(0, '#fde047');
+        gold.addColorStop(1, '#d97706');
+        ctx.fillStyle = gold;
+        roundBox(cx - 60, floorY - 112, 120, 112, 14);
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 44px Segoe UI, sans-serif';
+        ctx.fillText('1', cx, floorY - 44);
+
+        // Piala Emas Besar
+        ctx.font = '46px sans-serif';
+        ctx.fillText('🏆', cx + 38, floorY - 126);
+
+        // Animasi karakter berjalan maju & melompat naik ke puncak Podium Juara 1
+        game.podiumAnim = Math.min(1, game.podiumAnim + 0.015);
+        var hx, hy, walk;
+        if (game.podiumAnim < 0.65) {
+          var t1 = game.podiumAnim / 0.65;
+          hx = w * 0.14 + (cx - 16 - w * 0.14) * t1;
+          hy = floorY;
+          walk = true;
+        } else {
+          var t2 = (game.podiumAnim - 0.65) / 0.35;
+          hx = cx - 16;
+          hy = floorY - 112 * t2 - Math.sin(t2 * Math.PI) * 32;
+          walk = false;
+        }
+
+        drawHero3D(hx, hy, 1.0, 1, walk, game.podiumAnim >= 0.95);
+      }
+
+      function drawConfetti() {
+        for (var i = game.confetti.length - 1; i >= 0; i--) {
+          var c = game.confetti[i];
+          c.x += c.vx;
+          c.y += c.vy;
+          c.rot += c.vrot;
+
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+          ctx.restore();
+
+          if (c.y > canvas.height + 25) {
+            if (game.screen === 'WIN') {
+              c.y = -15;
+              c.x = Math.random() * canvas.width;
+            } else {
+              game.confetti.splice(i, 1);
+            }
+          }
+        }
+      }
+
+      function mainLoop() {
+        var w = canvas.width;
+        var h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        updateGame();
+
+        var q = QUESTIONS[game.qIndex] || QUESTIONS[0];
+        if (game.screen === 'WIN') {
+          drawWinPodiumScene(w, h);
+        } else if (game.screen !== 'START' && q.stage === 4) {
+          drawLakeForestScene(w, h, q);
+        } else {
+          drawLandForestScene(w, h, q);
+        }
+
+        drawConfetti();
+        requestAnimationFrame(mainLoop);
+      }
+
+      requestAnimationFrame(mainLoop);
+    })();
+  </script>
+</body>
+</html>
